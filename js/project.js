@@ -1,21 +1,5 @@
-// Страница проекта: ряд разделов появляется в шапке после прокрутки первого экрана,
-// галерея листается стрелками, форма отправляется демонстрационно.
-(function () {
-  var root = document.documentElement;
-  var header = document.querySelector('.header');
-  var hero = document.querySelector('.project-hero, .partners-hero, .world-hero');
-  if (!header || !hero || !document.querySelector('.header__nav')) return;
-
-  function update() {
-    var limit = hero.getBoundingClientRect().bottom - header.offsetHeight;
-    root.classList.toggle('is-docked', limit <= 0);
-  }
-
-  update();
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-})();
-
+// Галерея с листанием, встроенная чёрная форма, карта одного партнёра,
+// раскрытие списков и кнопка «Поделиться».
 (function () {
   var track = document.querySelector('[data-gallery-track]');
   if (!track) return;
@@ -57,10 +41,20 @@
     track.scrollTo({ left: left, behavior: 'smooth' });
   }
 
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      render();
+    });
+  }
+
   if (prev) prev.addEventListener('click', function () { go(-1); });
   if (next) next.addEventListener('click', function () { go(1); });
-  track.addEventListener('scroll', render, { passive: true });
-  window.addEventListener('resize', render);
+  track.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
   render();
 })();
 
@@ -78,19 +72,28 @@
     });
   }
 
+  Array.prototype.forEach.call(form.querySelectorAll('.pfield input, .pfield textarea'), function (control) {
+    control.addEventListener('input', function () {
+      var field = control.closest('.pfield');
+      if (field) field.classList.remove('is-invalid');
+    });
+  });
+
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    var valid = true;
+    var firstInvalid = null;
     Array.prototype.forEach.call(form.querySelectorAll('[required]'), function (control) {
-      var empty = !control.value.trim();
-      control.classList.toggle('is-invalid', empty);
-      if (empty) valid = false;
+      var bad = !control.value.trim() || !control.checkValidity();
+      var field = control.closest('.pfield');
+      if (field) field.classList.toggle('is-invalid', bad);
+      if (bad && !firstInvalid) firstInvalid = control;
     });
     if (status) {
-      status.textContent = valid
-        ? (form.dataset.ok || 'Заявка отправлена. Мы свяжемся с вами в течение часа.')
-        : (form.dataset.error || 'Заполните имя и телефон.');
+      status.textContent = firstInvalid
+        ? (form.dataset.error || 'Заполните имя и телефон.')
+        : (form.dataset.ok || 'Заявка отправлена. Мы свяжемся с вами в течение часа.');
     }
+    if (firstInvalid) firstInvalid.focus();
   });
 })();
 

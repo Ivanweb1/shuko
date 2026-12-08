@@ -21,6 +21,7 @@
   --c-line: #ccc;
   --c-muted: rgba(0, 0, 0, .24);
   --gutter: 40px;
+  --header-h: 114px;
   --ease: .3s linear;
 }
 
@@ -44,10 +45,13 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Шапка ---------- */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 114px;
+  height: var(--header-h);
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--c-line);
   background: var(--c-bg);
@@ -74,13 +78,12 @@ ul { list-style: none; margin: 0; padding: 0; }
   height: 2px;
   border-radius: 2px;
   background: currentColor;
-  transition: transform var(--ease);
+  transition: transform var(--ease), width var(--ease), height var(--ease), top var(--ease), bottom var(--ease), left var(--ease);
 }
 .burger span:first-child { top: 0; }
 .burger span:last-child { bottom: 0; }
 .burger:hover span:first-child { transform: translateX(-8px); }
 .burger:hover span:last-child { transform: translateX(8px); }
-.burger span { transition: transform var(--ease), width var(--ease), height var(--ease), top var(--ease), bottom var(--ease), left var(--ease); }
 
 /* Открытое меню: бургер превращается в крестик 24×24 из тонких линий */
 .menu-open .burger span {
@@ -92,9 +95,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .menu-open .burger span:last-child { bottom: 7.5px; transform: rotate(-45deg); }
 
 /* ---------- Меню ---------- */
-:root { --header-h: 114px; }
-
-.header { position: sticky; top: 0; z-index: 30; }
 /* Якоря на главной (#projects, #people) не прячутся под закреплённой шапкой */
 section[id] { scroll-margin-top: var(--header-h); }
 
@@ -116,7 +116,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   opacity: 0;
   will-change: transform;
 }
-.header__nav a:hover { opacity: .5 !important; }
 .is-docked .header__nav { pointer-events: auto; }
 .is-docked .header__nav a { opacity: 1; }
 
@@ -127,6 +126,8 @@ section[id] { scroll-margin-top: var(--header-h); }
   .header--inner .header__nav { pointer-events: auto; }
   .header--inner .header__nav a { opacity: 1; }
 }
+.is-docked .header__nav a:hover,
+.header--inner .header__nav a:hover { opacity: .5; }
 
 /* Пока меню открыто, шапка закреплена сверху, страница под ней не прокручивается */
 .menu-open { overflow: hidden; }
@@ -159,7 +160,7 @@ section[id] { scroll-margin-top: var(--header-h); }
 .menu-open .menu { clip-path: inset(0 0 0 0); }
 
 .menu a { transition: opacity var(--ease); }
-.menu a:hover { opacity: .5; }
+.menu a:not(.menu__cta):hover { opacity: .5; }
 
 .menu__inner {
   display: grid;
@@ -265,7 +266,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   text-transform: uppercase;
 }
 .menu__cta svg { flex: none; transition: transform var(--ease); }
-.menu__cta:hover { opacity: 1 !important; }
 .menu__cta:hover svg { transform: translateX(4px); }
 
 /* ---------- Первый экран ---------- */
@@ -304,7 +304,6 @@ section[id] { scroll-margin-top: var(--header-h); }
 }
 /* Пока пункты «переехали» в шапку, в ряду их не показываем */
 .is-docked .nav-group__title { visibility: hidden; }
-.is-docked .nav-group__list a { opacity: 0 !important; pointer-events: none !important; }
 .nav-group {
   display: flex;
   flex-direction: column;
@@ -333,7 +332,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   pointer-events: none;
   transition: opacity var(--ease);
 }
-.nav-group__list a:hover { opacity: .5 !important; }
 .nav-group__title {
   text-align: inherit;
   transition: color var(--ease);
@@ -351,6 +349,12 @@ section[id] { scroll-margin-top: var(--header-h); }
   .nav-group:hover .nav-group__title,
   .nav-group:focus-within .nav-group__title { color: var(--c-muted); }
 }
+.nav-group.is-open .nav-group__list a:hover,
+.nav-group:hover .nav-group__list a:hover,
+.nav-group:focus-within .nav-group__list a:hover { opacity: .5; }
+.is-docked .nav-group .nav-group__list a,
+.is-docked .nav-group:hover .nav-group__list a,
+.is-docked .nav-group:focus-within .nav-group__list a { opacity: 0; pointer-events: none; }
 
 .hero__media {
   aspect-ratio: 1920 / 626;
@@ -418,15 +422,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   letter-spacing: 1px;
   text-transform: uppercase;
 }
-.solutions__count {
-  margin: 0;
-  font-size: 16px;
-  line-height: 22px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-
 .solutions__list li + li { margin-top: -1px; }
 
 .sol {
@@ -560,6 +555,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   position: relative;
   z-index: 1;
   width: 84.2%;
+  height: auto;
   aspect-ratio: 740 / 429;
   object-fit: cover;
 }
@@ -576,7 +572,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   display: flex;
   flex-direction: column;
 }
-.projects__all { margin-top: auto !important; }
 
 .projects__head,
 .project__row {
@@ -618,7 +613,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   display: flex;
   align-items: center;
   height: 56px;
-  margin: 0 20px;
+  margin: auto 20px 0;
   padding: 8px 20px;
   background: #f8fafd;
   font-size: 16px;
@@ -1362,7 +1357,6 @@ section[id] { scroll-margin-top: var(--header-h); }
 
   .solutions { padding: 40px 0; }
   .solutions__title { font-size: 40px; line-height: 48px; }
-  .solutions__count { font-size: 14px; line-height: 20px; }
 
   .sol { gap: 20px; }
   .sol__main { flex: 0 1 180px; padding: 8px 0; }
@@ -1520,9 +1514,10 @@ section[id] { scroll-margin-top: var(--header-h); }
 
 /* ---------- Мобильный (макет 400) ---------- */
 @media (max-width: 599px) {
-  :root { --gutter: 12px; }
-
-  :root { --header-h: 64px; }
+  :root {
+    --gutter: 12px;
+    --header-h: 64px;
+  }
 
   /* Меню мобильного: контакты, ссылки в две колонки, кнопка на всю ширину */
   .menu__inner {
@@ -1558,7 +1553,7 @@ section[id] { scroll-margin-top: var(--header-h); }
     margin: 80px -8px 0;
   }
 
-  .header { height: 64px; padding: 0 20px; }
+  .header { position: relative; height: 64px; padding: 0 20px; }
   .header__logo img { width: 88px; height: 32px; }
 
   .hero__head { padding: 40px var(--gutter) 80px; }
@@ -1568,7 +1563,6 @@ section[id] { scroll-margin-top: var(--header-h); }
   /* На мобильном разделы живут в меню под бургером */
   .hero__nav,
   .header__nav { display: none; }
-  .header { position: relative; }
 
   .hero__media { aspect-ratio: 400 / 220; }
 
@@ -1587,7 +1581,6 @@ section[id] { scroll-margin-top: var(--header-h); }
     margin: 0;
   }
   .solutions__title { font-size: 32px; line-height: 40px; }
-  .solutions__count { font-size: 16px; line-height: 22px; letter-spacing: 0; opacity: .8; }
 
   /* Строка: название со стрелкой, фото, номер и описание */
   .sol {
@@ -1815,7 +1808,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   z-index: -1;
   inset: 0;
   border: 0;
-  background: rgb(0 0 0 / 68%);
+  background: rgba(0, 0, 0, .68);
   cursor: default;
 }
 .dialog {
@@ -1823,11 +1816,11 @@ section[id] { scroll-margin-top: var(--header-h); }
   width: min(920px, 100%);
   min-height: 778px;
   padding: 60px;
-  background: #fff;
-  color: #000;
+  background: var(--c-bg);
+  color: var(--c-text);
   opacity: 0;
   transform: translateY(18px);
-  transition: opacity .3s var(--ease), transform .3s var(--ease);
+  transition: opacity var(--ease), transform var(--ease);
 }
 .dialog-layer.is-open .dialog { opacity: 1; transform: translateY(0); }
 .dialog--newsletter { width: min(983px, 100%); min-height: 688px; }
@@ -1878,10 +1871,11 @@ section[id] { scroll-margin-top: var(--header-h); }
   line-height: 26px;
   pointer-events: none;
   transform-origin: left bottom;
-  transition: transform .2s var(--ease), opacity .2s var(--ease);
+  transition: transform .2s linear, opacity .2s linear;
 }
 .field:focus-within .field__label,
 .field.has-value .field__label { transform: translateY(-25px) scale(.65); opacity: .55; }
+.field:has(:focus-visible) { box-shadow: 0 1px 0 0 currentColor; }
 .field input,
 .field textarea {
   display: block;
@@ -1933,7 +1927,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   text-transform: uppercase;
   cursor: pointer;
 }
-.dialog__submit svg { width: 40px; height: 40px; transition: transform .25s var(--ease); }
+.dialog__submit svg { width: 40px; height: 40px; transition: transform .25s linear; }
 .dialog__submit:hover svg,
 .dialog__submit:focus-visible svg { transform: rotate(45deg); }
 .dialog__legal {
@@ -1955,8 +1949,7 @@ section[id] { scroll-margin-top: var(--header-h); }
 
 @media (max-width: 599px) {
   .dialog-layer { align-items: center; padding: 12px; }
-  .dialog,
-  .dialog--newsletter {
+  .dialog {
     width: 100%;
     min-height: 0;
     padding: 40px 20px;
@@ -1965,8 +1958,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   /* Кадры «Popap form» 400: окно заявки 376×692, окно подписки 376×514 */
   .dialog--newsletter { min-height: 514px; }
   .dialog__close { top: 12px; right: 12px; }
-  .dialog__form,
-  .dialog--newsletter .dialog__form { min-height: 612px; }
+  .dialog__form { min-height: 612px; }
   .dialog--newsletter .dialog__form { min-height: 434px; }
   .dialog__title {
     padding-right: 0;
@@ -2232,6 +2224,8 @@ section[id] { scroll-margin-top: var(--header-h); }
   margin-top: 80px;
 }
 .pfield { display: block; border-bottom: 1px solid var(--c-line); }
+.pfield:has(:focus-visible) { border-bottom-color: #fff; }
+.pfield.is-invalid { border-bottom-color: #ff5c5c; }
 .pfield input,
 .pfield textarea {
   display: block;
@@ -3385,8 +3379,9 @@ section[id] { scroll-margin-top: var(--header-h); }
 .psystem--photo:hover { background: none; }
 .psystem--photo { height: auto; padding: 19px var(--gutter) 20px; }
 .psystem--photo .psystem__name,
-.psystem--photo .psystem__desc { margin-top: 20px; color: rgba(0, 0, 0, .8); }
-.psystem--photo .psystem__name { color: #000; }
+.psystem--photo .psystem__desc { margin-top: 20px; }
+.psystem--photo .psystem__name { color: var(--c-text); }
+.psystem--photo .psystem__desc { color: rgba(0, 0, 0, .8); }
 .psystem__media { flex: none; width: 434px; height: 229px; margin-left: auto; overflow: hidden; }
 .psystem__media img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -3715,12 +3710,13 @@ section[id] { scroll-margin-top: var(--header-h); }
 /* ---------- Окно входа «Войдите в систему» ---------- */
 /* По центру экрана, светлое затемнение; белая часть с формой и чёрная — «Нет аккаунта?» */
 .dialog-layer--center { place-items: center; padding: 24px; }
-.dialog-layer--center .dialog-layer__backdrop { background: rgb(0 0 0 / 40%); }
+.dialog-layer--center .dialog-layer__backdrop { background: rgba(0, 0, 0, .4); }
 .dialog--login { width: min(920px, 100%); min-height: 0; padding: 0; }
 .dialog--login .dialog__form { min-height: 0; padding: 60px 60px 40px; }
 .dialog--login .dialog__title { text-transform: uppercase; letter-spacing: 0; }
 .dialog--login .dialog__fields { margin-top: 80px; }
 .dialog--login .field { border-bottom-color: rgba(0, 0, 0, .28); }
+.dialog--login .field:focus-within { border-bottom-color: var(--c-text); }
 .dialog--login .field__label { color: rgba(0, 0, 0, .4); }
 .dialog--login .field.is-invalid { border-color: #d83030; }
 .dialog--login .dialog__actions { margin-top: 80px; }
@@ -3728,19 +3724,19 @@ section[id] { scroll-margin-top: var(--header-h); }
 .dialog--login .dialog__submit:focus-visible svg { transform: translateX(4px); }
 .dialog--login .dialog__legal { margin-top: 20px; color: rgba(0, 0, 0, .4); }
 .dialog--login .dialog__legal a { color: rgba(0, 0, 0, .6); text-decoration: underline; text-underline-offset: 2px; }
-.dialog--login .dialog__legal a:hover { color: #000; }
+.dialog--login .dialog__legal a:hover { color: var(--c-text); }
 .dialog--login .dialog__status:empty { display: none; }
 
 .dialog__signup {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   padding: 39px 40px 40px;
-  background: #000;
-  color: #fff;
+  background: var(--c-text);
+  color: var(--c-bg);
 }
-.dialog__signup { position: relative; }
 .dialog__signup::before {
   content: "";
   position: absolute;
@@ -3769,27 +3765,23 @@ section[id] { scroll-margin-top: var(--header-h); }
   text-transform: uppercase;
   transition: background var(--ease);
 }
-.dialog__signup-btn svg { flex: none; transition: transform .25s var(--ease); }
+.dialog__signup-btn svg { flex: none; transition: transform .25s linear; }
 .dialog__signup-btn:hover { background: rgba(255, 255, 255, .2); }
 .dialog__signup-btn:hover svg { transform: translateX(4px); }
 
 @media (max-width: 1199px) {
   .dialog-layer--center { padding: 20px; }
-  .dialog--login { width: min(794px, 100%); min-height: 0; padding: 0; }
-  .dialog--login .dialog__form { min-height: 0; padding: 40px 40px 40px; }
+  .dialog--login { width: min(794px, 100%); }
+  .dialog--login .dialog__form { padding: 40px; }
   .dialog__signup-btn { flex-basis: 431px; }
 }
 
 @media (max-width: 599px) {
   .dialog-layer--center { padding: 12px; }
-  .dialog--login { width: 100%; min-height: 0; padding: 0; }
-  .dialog--login .dialog__form { min-height: 0; padding: 40px 20px 36px; }
-  .dialog--login .dialog__title { font-size: 20px; line-height: 28px; }
+  .dialog--login { width: 100%; }
+  .dialog--login .dialog__form { padding: 40px 20px 36px; }
   .dialog--login .dialog__fields { gap: 42px; margin-top: 40px; }
-  .dialog--login .field__label,
-  .dialog--login .field input { font-size: 14px; line-height: 22px; }
   .dialog--login .dialog__actions { margin-top: 40px; }
-  .dialog--login .dialog__submit svg { width: 32px; height: 32px; }
 
   .dialog__signup { display: block; padding: 19px 20px 16px; }
   .dialog__signup::before { top: 19px; right: 20px; left: 20px; }

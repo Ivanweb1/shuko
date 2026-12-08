@@ -1,30 +1,70 @@
-// Группы навигации на первом экране: на устройствах без наведения подпункты открываются по тапу
+// Навигация на первом экране и закрепление пунктов в шапке при прокрутке
 (function () {
-  var groups = document.querySelectorAll('.nav-group');
+  var root = document.documentElement;
+  var header = document.querySelector('.header');
   var headerNav = document.querySelector('.header__nav');
-  // Страница может быть без ряда разделов (страница проекта) — тогда блок не нужен
-  if (!groups.length || !headerNav) return;
+  if (!header || !headerNav) return;
+
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.nav-group'));
+
+  // Внутренние страницы: на планшете пункты разделов появляются в шапке после первого экрана
+  if (!groups.length) {
+    var hero = document.querySelector('.project-hero, .partners-hero, .world-hero');
+    if (!hero) return;
+
+    var innerTicking = false;
+    function updateInner() {
+      root.classList.toggle('is-docked', hero.getBoundingClientRect().bottom - header.offsetHeight <= 0);
+    }
+    function onInnerScroll() {
+      if (innerTicking) return;
+      innerTicking = true;
+      requestAnimationFrame(function () {
+        innerTicking = false;
+        if (!root.classList.contains('menu-open')) updateInner();
+      });
+    }
+    updateInner();
+    window.addEventListener('scroll', onInnerScroll, { passive: true });
+    window.addEventListener('resize', onInnerScroll);
+    return;
+  }
+
+  function closeGroups() {
+    groups.forEach(function (g) {
+      g.classList.remove('is-open');
+      var t = g.querySelector('.nav-group__title');
+      if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  }
 
   groups.forEach(function (group) {
     var title = group.querySelector('.nav-group__title');
+    if (!title) return;
     title.addEventListener('click', function () {
       var open = !group.classList.contains('is-open');
-      groups.forEach(function (g) { g.classList.remove('is-open'); });
+      closeGroups();
       group.classList.toggle('is-open', open);
       title.setAttribute('aria-expanded', String(open));
     });
   });
 
-  // Закреплённая шапка: когда ряд разделов доезжает до шапки, пункты
+  // Главная: когда ряд разделов доезжает до шапки, пункты
   // перелетают в её центр, при скролле обратно — возвращаются на место.
-  var root = document.documentElement;
-  var header = document.querySelector('.header');
   var titles = Array.prototype.slice.call(document.querySelectorAll('.nav-group__title'));
   var items = Array.prototype.slice.call(headerNav.querySelectorAll('a'));
   var DUR = 500;
   var EASE = 'cubic-bezier(.22, .61, .36, 1)';
   var docked = false;
   var token = 0;
+
+  function setNavAccessible(visible) {
+    headerNav.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    items.forEach(function (a) {
+      if (visible) a.removeAttribute('tabindex');
+      else a.setAttribute('tabindex', '-1');
+    });
+  }
 
   // Положение самого текста (у правой группы кнопка шире текста)
   function textRect(el) {
@@ -41,6 +81,7 @@
   function fly(back) {
     var tok = ++token;
     var wasDocked = root.classList.contains('is-docked');
+    var ends = [];
 
     items.forEach(function (a, i) {
       var cur = wasDocked ? getComputedStyle(a).transform : null;
@@ -50,16 +91,17 @@
       var t = textRect(titles[i]);
       var atTitle = 'translate(' + (t.left - base.left) + 'px, ' + (t.top - base.top) + 'px)';
       a.style.transform = cur === null ? atTitle : (cur === 'none' ? '' : cur);
-      a._end = back ? atTitle : '';
+      ends.push(back ? atTitle : '');
     });
 
     root.classList.add('is-docked');
-    groups.forEach(function (g) { g.classList.remove('is-open'); });
+    setNavAccessible(!back);
+    closeGroups();
     void header.offsetWidth;
 
-    items.forEach(function (a) {
+    items.forEach(function (a, i) {
       a.style.transition = 'transform ' + DUR + 'ms ' + EASE;
-      a.style.transform = a._end;
+      a.style.transform = ends[i];
     });
 
     setTimeout(function () {
@@ -82,6 +124,7 @@
   if (shouldDock()) {
     docked = true;
     root.classList.add('is-docked');
+    setNavAccessible(true);
   }
 
   var ticking = false;
@@ -97,13 +140,11 @@
   window.addEventListener('resize', onScroll);
 
   document.addEventListener('click', function (e) {
-    if (!e.target.closest('.nav-group')) {
-      groups.forEach(function (g) { g.classList.remove('is-open'); });
-    }
+    if (!e.target.closest('.nav-group')) closeGroups();
   });
 })();
 
-// Попапы из макета: обсуждение проекта и подписка на обновления.
+// Попапы из макета: обсуждение проекта, подписка на обновления и вход.
 (function () {
   var root = document.documentElement;
   var layers = Array.prototype.slice.call(document.querySelectorAll('[data-dialog]'));
@@ -111,8 +152,7 @@
 
   var active = null;
   var returnFocus = null;
-  var hideTimer = null;
-  var mobile = window.matchMedia('(max-width: 599px)');
+  var hideTimers = new WeakMap();
 
   function focusable(layer) {
     return Array.prototype.slice.call(layer.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]'))
@@ -122,7 +162,7 @@
   function open(name, trigger) {
     var layer = document.querySelector('[data-dialog="' + name + '"]');
     if (!layer) return;
-    clearTimeout(hideTimer);
+    clearTimeout(hideTimers.get(layer));
     if (active && active !== layer) close(false);
     active = layer;
     returnFocus = trigger || document.activeElement;
@@ -141,17 +181,17 @@
     active = null;
     layer.classList.remove('is-open');
     root.classList.remove('dialog-open');
-    hideTimer = setTimeout(function () { layer.hidden = true; }, 300);
+    clearTimeout(hideTimers.get(layer));
+    hideTimers.set(layer, setTimeout(function () { layer.hidden = true; }, 300));
     if (restore !== false && returnFocus && typeof returnFocus.focus === 'function') {
       returnFocus.focus({ preventScroll: true });
     }
   }
 
   document.addEventListener('click', function (e) {
-    var trigger = e.target.closest('[data-dialog-open], [data-dialog-open-mobile]');
+    var trigger = e.target.closest('[data-dialog-open]');
     if (trigger) {
       var name = trigger.getAttribute('data-dialog-open');
-      if (!name && mobile.matches) name = trigger.getAttribute('data-dialog-open-mobile');
       if (name) {
         e.preventDefault();
         open(name, trigger);
@@ -189,8 +229,10 @@
     var fields = Array.prototype.slice.call(layer.querySelectorAll('.field input, .field textarea'));
     fields.forEach(function (control) {
       function sync() {
-        control.closest('.field').classList.toggle('has-value', Boolean(control.value.trim()));
-        control.closest('.field').classList.remove('is-invalid');
+        var field = control.closest('.field');
+        if (!field) return;
+        field.classList.toggle('has-value', Boolean(control.value.trim()));
+        field.classList.remove('is-invalid');
       }
       control.addEventListener('input', sync);
       sync();
@@ -200,7 +242,8 @@
     if (file) {
       file.addEventListener('change', function () {
         var label = file.closest('.file-field');
-        var text = label.querySelector('span');
+        var text = label && label.querySelector('span');
+        if (!label || !text) return;
         var selected = file.files && file.files[0];
         label.classList.toggle('has-file', Boolean(selected));
         text.textContent = selected ? selected.name : 'Прикрепите файл';
@@ -208,18 +251,19 @@
     }
 
     var form = layer.querySelector('form');
+    if (!form) return;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var invalid = null;
       Array.prototype.slice.call(form.querySelectorAll('[required]')).forEach(function (control) {
         var field = control.closest('.field');
-        var bad = !control.checkValidity();
+        var bad = !control.value.trim() || !control.checkValidity();
         if (field) field.classList.toggle('is-invalid', bad);
         if (bad && !invalid) invalid = control;
       });
       var status = form.querySelector('.dialog__status');
       if (invalid) {
-        status.textContent = 'Проверьте обязательные поля.';
+        if (status) status.textContent = 'Проверьте обязательные поля.';
         invalid.focus();
         return;
       }
@@ -227,7 +271,9 @@
         window.location.href = 'lk.html';
         return;
       }
-      status.textContent = 'Форма заполнена. Отправка будет подключена при интеграции с 1С-Битрикс.';
+      if (status) {
+        status.textContent = 'Форма заполнена. Отправка будет подключена при интеграции с 1С-Битрикс.';
+      }
     });
   });
 })();
@@ -249,6 +295,7 @@
 
   items.forEach(function (item) {
     var row = item.querySelector('.project__row');
+    if (!row) return;
     row.addEventListener('mouseenter', function () { if (wide.matches) activate(item); });
     row.addEventListener('focus', function () { activate(item); });
     row.addEventListener('click', function (e) {
@@ -400,7 +447,10 @@
   }
 
   fetch(list.getAttribute('data-src'))
-    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
     .then(function (data) {
       // Сервис-партнёров на старом сайте по умолчанию не показывали — здесь тоже
       data.filter(function (p) { return !p.service; }).forEach(function (p) {
@@ -420,10 +470,7 @@
           attributionControl: false
         });
         L.control.zoom({ position: 'bottomright' }).addTo(map);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 18,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
         items.forEach(function (item) {
           item.marker = L.marker(item.latlng, { icon: icon(false), title: item.el.querySelector('.partner__name').textContent })
             .addTo(map)
@@ -432,7 +479,8 @@
       }
 
       if (!wide.matches && items.length) open(items[0], { instant: true });
-    });
+    })
+    .catch(function () { /* данные партнёров недоступны */ });
 
   wide.addEventListener('change', placeCanvas);
 })();
@@ -443,6 +491,8 @@
   var burger = document.querySelector('.burger');
   var menu = document.getElementById('menu');
   var overlay = document.querySelector('.menu-overlay');
+  if (!burger || !menu || !overlay) return;
+
   var hideTimer = null;
 
   function open() {
