@@ -351,7 +351,7 @@
 
 // Карта партнёров: живая карта (Leaflet + OpenStreetMap).
 // Данные — выгрузка /include/contacts.php старого сайта (assets/data/partners.json).
-// На десктопе карта занимает 2/3, справа 1/3 — обзор сети или карточка выбранного по клику на метку партнёра (без списка и второго скролла).
+// На десктопе карта занимает 2/3, справа 1/3 — легенда цветных меток с фильтром категорий или карточка выбранного по клику партнёра.
 // На планшете карта переезжает внутрь раскрытого партнёра в списке (как в планшетном макете).
 (function () {
   var list = document.querySelector('.pmap__list');
@@ -361,13 +361,31 @@
   var section = canvas.closest('.pmap');
   var emptyBox = section && section.querySelector('.pmap__empty');
   var cardBox = section && section.querySelector('.pmap__card');
-  var countEl = section && section.querySelector('[data-pmap-count]');
-  var citiesEl = section && section.querySelector('[data-pmap-cities]');
+  var legendBox = section && section.querySelector('.pmap__legend');
+  var summaryEl = section && section.querySelector('[data-pmap-summary]');
 
   var wide = window.matchMedia('(min-width: 1200px)');
   var home = canvas.parentElement;
   var MOSCOW = [55.75, 37.62];
-  var map = null, items = [], current = null;
+  var map = null, items = [], current = null, activeCat = 'all';
+
+  var CATEGORIES = [
+    { id: 'fabricators', label: 'Производители', color: '#56A01A' },
+    { id: 'architects',  label: 'Архитекторы',   color: '#111111' },
+    { id: 'builders',    label: 'Строители',     color: '#2B5B84' },
+    { id: 'contractors', label: 'Контракторы',   color: '#A65D3B' },
+    { id: 'service',     label: 'Сервис-партнёры', color: '#6E7781' }
+  ];
+  var CAT_BY_ID = {};
+  CATEGORIES.forEach(function (c) { CAT_BY_ID[c.id] = c; });
+  // Демо-распределение не-сервисных партнёров по категориям до подключения категорий из 1С-Битрикс
+  var DEMO_POOL = ['fabricators', 'fabricators', 'architects', 'fabricators', 'builders', 'contractors', 'architects'];
+
+  function getCategory(p, index) {
+    if (p.category && CAT_BY_ID[p.category]) return CAT_BY_ID[p.category];
+    if (p.service) return CAT_BY_ID.service;
+    return CAT_BY_ID[DEMO_POOL[index % DEMO_POOL.length]];
+  }
 
   function esc(v) {
     return String(v).replace(/[&<>"]/g, function (c) {
@@ -407,6 +425,26 @@
     return li;
   }
 
+  function pinSvg(color, active) {
+    var outer = active ? '<path opacity="0.45" fill="#000000" d="M23.33,0c12.82,0,23.109,10.51,23.109,23.32s-22.271,41.6-23.109,41.6S0,36.141,0,23.32C0,10.5,10.3,0,23.33,0z"/>'
+      : '<path opacity="0.28" fill="#000000" d="M23.33,0c12.82,0,23.109,10.51,23.109,23.32s-22.271,41.6-23.109,41.6S0,36.141,0,23.32C0,10.5,10.3,0,23.33,0z"/>';
+    var ring = active ? ' stroke="#FFFFFF" stroke-width="2.2"' : ' stroke="#FFFFFF" stroke-width="1.5"';
+    return '<svg viewBox="-4 -4 54.6 73" aria-hidden="true">' +
+      outer +
+      '<path fill="' + color + '"' + ring + ' fill-rule="evenodd" d="m23.31,4.55c10.46,0 18.86,8.57 18.86,19.03s-18.18,33.94 -18.86,33.94s-19.03,-23.49 -19.03,-33.95s8.4,-19.02 19.03,-19.02z"/>' +
+      '<path fill="#FFFFFF" fill-rule="evenodd" d="m30.43,27.63l1.8,-3.81l-3.43,0.22l-2.48,3.59m-0.68,0l-4.87,0l0,-3.81l4.87,0l0,3.81zm-5.58,0l-2.45,-3.59l-3.4,-0.22l1.8,3.81l4.05,0zm11.22,2.37l-16.15,0l0,-2.34l-7.32,-8.82l9.47,4l-2.83,-4.96l6.91,4.6l1.85,-6.1l1.82,6.1l6.89,-4.6l-2.78,4.96l9.48,-4l-7.35,8.82l0,2.34l0.01,0z"/>' +
+    '</svg>';
+  }
+
+  function icon(cat, active) {
+    return L.divIcon({
+      html: pinSvg(cat.color, active),
+      iconSize: [36, 48],
+      iconAnchor: [18, 44],
+      className: 'pmap-pin' + (active ? ' is-active' : '')
+    });
+  }
+
   function renderPanel(item) {
     if (!emptyBox || !cardBox) return;
     if (!item) {
@@ -416,6 +454,7 @@
       return;
     }
     var p = item.data;
+    var cat = item.cat;
     var label = p.city ? esc(p.city) : 'Партнёр';
     var desc = p.text ? '<p class="pmap__card-desc">' + esc(p.text) + '</p>' : '';
     var c = contactsHtml(p);
@@ -429,6 +468,7 @@
       '</div>' +
       '<div class="pmap__card-body">' +
         '<h3 class="pmap__card-name">' + esc(p.name) + '</h3>' +
+        '<span class="pmap__card-cat"><span class="pmap__dot" style="--cat-color:' + cat.color + '"></span>' + esc(cat.label) + '</span>' +
         desc +
         contacts +
       '</div>' +
@@ -442,12 +482,50 @@
     if (closeBtn) closeBtn.addEventListener('click', close);
   }
 
-  function icon(active) {
-    return L.icon({
-      iconUrl: 'assets/img/map/partner_icon' + (active ? '-active' : '') + '.svg',
-      iconSize: [40, 53],
-      iconAnchor: [20, 46],
-      className: 'partner-marker'
+  function applyFilter(catId) {
+    activeCat = catId;
+    if (legendBox) {
+      Array.prototype.slice.call(legendBox.querySelectorAll('.pmap__cat')).forEach(function (btn) {
+        var on = btn.getAttribute('data-cat') === catId;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+    }
+    if (current && catId !== 'all' && current.cat.id !== catId) close();
+    if (map) {
+      items.forEach(function (item) {
+        if (!item.marker) return;
+        var show = catId === 'all' || item.cat.id === catId;
+        var onMap = map.hasLayer(item.marker);
+        if (show && !onMap) item.marker.addTo(map);
+        else if (!show && onMap) map.removeLayer(item.marker);
+      });
+    }
+  }
+
+  function buildLegend() {
+    if (!legendBox) return;
+    var counts = { all: items.length };
+    CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
+    items.forEach(function (it) { counts[it.cat.id] = (counts[it.cat.id] || 0) + 1; });
+
+    var html =
+      '<button class="pmap__cat is-active" type="button" data-cat="all" aria-pressed="true">' +
+        '<span class="pmap__cat-main"><span class="pmap__dot pmap__dot--all"></span><span>Все партнёры</span></span>' +
+        '<span class="pmap__cat-count">' + counts.all + '</span>' +
+      '</button>';
+    CATEGORIES.forEach(function (c) {
+      html +=
+        '<button class="pmap__cat" type="button" data-cat="' + c.id + '" aria-pressed="false" style="--cat-color:' + c.color + '">' +
+          '<span class="pmap__cat-main"><span class="pmap__dot" style="--cat-color:' + c.color + '"></span><span>' + esc(c.label) + '</span></span>' +
+          '<span class="pmap__cat-count">' + counts[c.id] + '</span>' +
+        '</button>';
+    });
+    legendBox.innerHTML = html;
+    Array.prototype.slice.call(legendBox.querySelectorAll('.pmap__cat')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyFilter(btn.getAttribute('data-cat'));
+      });
     });
   }
 
@@ -462,7 +540,7 @@
     items.forEach(function (it) {
       it.el.classList.remove('is-open');
       it.el.querySelector('.partner__row').setAttribute('aria-expanded', 'false');
-      if (it.marker) it.marker.setIcon(icon(false)).setZIndexOffset(0);
+      if (it.marker) it.marker.setIcon(icon(it.cat, false)).setZIndexOffset(0);
     });
     current = null;
     renderPanel(null);
@@ -476,7 +554,7 @@
     items.forEach(function (it) {
       it.el.classList.remove('is-open');
       it.el.querySelector('.partner__row').setAttribute('aria-expanded', 'false');
-      if (it.marker) it.marker.setIcon(icon(false)).setZIndexOffset(0);
+      if (it.marker) it.marker.setIcon(icon(it.cat, false)).setZIndexOffset(0);
     });
     current = item;
     item.el.classList.add('is-open');
@@ -484,7 +562,7 @@
     renderPanel(item);
     placeCanvas();
     if (map && item.marker) {
-      item.marker.setIcon(icon(true)).setZIndexOffset(1000);
+      item.marker.setIcon(icon(item.cat, true)).setZIndexOffset(1000);
       var go = function () {
         if (opts.instant) map.setView(item.latlng, 13);
         else map.flyTo(item.latlng, 13, { duration: .8 });
@@ -499,22 +577,25 @@
       return r.json();
     })
     .then(function (data) {
-      // Сервис-партнёров на старом сайте по умолчанию не показывали — здесь тоже
-      var visible = data.filter(function (p) { return !p.service; });
-      if (countEl) countEl.textContent = String(visible.length);
-      if (citiesEl) {
-        var citySet = {};
-        visible.forEach(function (p) { if (p.city && p.city.trim()) citySet[p.city.trim()] = true; });
-        citiesEl.textContent = String(Object.keys(citySet).length);
-      }
-
-      visible.forEach(function (p) {
+      var citySet = {};
+      var nonServiceIdx = 0;
+      data.forEach(function (p) {
+        if (p.city && p.city.trim()) citySet[p.city.trim()] = true;
+        var cat = getCategory(p, p.service ? 0 : nonServiceIdx++);
         var el = render(p);
-        list.appendChild(el);
-        var item = { el: el, data: p, latlng: [p.lat, p.lng] };
+        if (!p.service) list.appendChild(el);
+        var item = { el: el, data: p, cat: cat, latlng: [p.lat, p.lng] };
         items.push(item);
         el.querySelector('.partner__row').addEventListener('click', function () { open(item); });
       });
+
+      if (summaryEl) {
+        var n = Object.keys(citySet).length;
+        var mod10 = n % 10, mod100 = n % 100;
+        var word = (mod10 === 1 && mod100 !== 11) ? 'город' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) ? 'города' : 'городов';
+        summaryEl.textContent = n + ' ' + word;
+      }
+      buildLegend();
 
       if (window.L) {
         map = L.map(canvas, {
@@ -527,20 +608,27 @@
         L.control.zoom({ position: 'bottomright' }).addTo(map);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
         items.forEach(function (item) {
-          item.marker = L.marker(item.latlng, { icon: icon(false), title: item.data.name })
+          item.marker = L.marker(item.latlng, { icon: icon(item.cat, false), title: item.data.name })
             .addTo(map)
-            .bindTooltip(item.data.name, { direction: 'top', offset: [0, -44], className: 'pmap-tooltip' })
+            .bindTooltip(item.data.name + ' · ' + item.cat.label, { direction: 'top', offset: [0, -44], className: 'pmap-tooltip' })
             .on('click', function () { open(item); });
         });
       }
 
-      if (!wide.matches && items.length) open(items[0], { instant: true });
+      if (!wide.matches && items.length) {
+        var firstListItem = items.find(function (it) { return !it.data.service; }) || items[0];
+        open(firstListItem, { instant: true });
+      }
     })
     .catch(function () { /* данные партнёров недоступны */ });
 
   wide.addEventListener('change', function () {
-    if (!wide.matches && !current && items.length) open(items[0], { instant: true });
-    else placeCanvas();
+    if (!wide.matches && !current && items.length) {
+      var firstListItem = items.find(function (it) { return !it.data.service; }) || items[0];
+      open(firstListItem, { instant: true });
+    } else {
+      placeCanvas();
+    }
   });
 })();
 
