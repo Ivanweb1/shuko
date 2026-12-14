@@ -1411,14 +1411,14 @@ section[id] { scroll-margin-top: var(--header-h); }
 .partner__map { display: none; }
 
 /* Кнопка внизу правой панели на десктопе */
-.pmap__all {
+.people__all.pmap__all {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex: none;
   width: 100%;
   height: 56px;
-  margin: 24px 0 0;
+  margin: 12px 0 0;
   padding: 8px 24px;
 }
 .pmap__all .people__all-text { opacity: 1; }
@@ -1731,7 +1731,7 @@ section[id] { scroll-margin-top: var(--header-h); }
     padding: 0;
     overflow: visible;
   }
-  .pmap__all { display: none; }
+  .people__all.pmap__all { display: none; }
   .partner__row { align-items: center; min-height: 40px; }
   .partner { transition: background-color .2s linear; }
   .partner.is-open {
