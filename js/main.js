@@ -349,14 +349,20 @@
   track.addEventListener('dragstart', function (e) { e.preventDefault(); });
 })();
 
-// Карта партнёров: живая карта (Leaflet + OpenStreetMap) и список партнёров.
+// Карта партнёров: живая карта (Leaflet + OpenStreetMap).
 // Данные — выгрузка /include/contacts.php старого сайта (assets/data/partners.json).
-// Клик по партнёру раскрывает контакты и показывает его на карте, клик по метке — наоборот.
-// На планшете и мобильном карта переезжает внутрь раскрытого партнёра (как в макете).
+// На десктопе карта занимает 2/3, справа 1/3 — обзор сети или карточка выбранного по клику на метку партнёра (без списка и второго скролла).
+// На планшете карта переезжает внутрь раскрытого партнёра в списке (как в планшетном макете).
 (function () {
   var list = document.querySelector('.pmap__list');
   var canvas = document.getElementById('partners-map');
   if (!list || !canvas) return;
+
+  var section = canvas.closest('.pmap');
+  var emptyBox = section && section.querySelector('.pmap__empty');
+  var cardBox = section && section.querySelector('.pmap__card');
+  var countEl = section && section.querySelector('[data-pmap-count]');
+  var citiesEl = section && section.querySelector('[data-pmap-cities]');
 
   var wide = window.matchMedia('(min-width: 1200px)');
   var home = canvas.parentElement;
@@ -373,7 +379,7 @@
     return '<div><dt>' + label + '</dt><dd>' + html + '</dd></div>';
   }
 
-  function render(p) {
+  function contactsHtml(p) {
     var c = '';
     if (p.address) c += row('Адрес:', esc(p.address));
     if (p.work) c += row('Часы работы:', esc(p.work));
@@ -383,6 +389,10 @@
       var url = /^https?:/.test(p.site) ? p.site : 'https://' + p.site;
       c += row('Сайт:', '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(p.site.replace(/^https?:\/\//, '').replace(/\/$/, '')) + '</a>');
     }
+    return c;
+  }
+
+  function render(p) {
     var li = document.createElement('li');
     li.className = 'partner';
     li.innerHTML =
@@ -391,10 +401,45 @@
         '<span class="partner__desc">' + esc(p.text || p.address) + '</span>' +
       '</button>' +
       '<div class="partner__more"><div class="partner__more-in">' +
-        '<dl class="partner__contacts">' + c + '</dl>' +
+        '<dl class="partner__contacts">' + contactsHtml(p) + '</dl>' +
         '<div class="partner__map"></div>' +
       '</div></div>';
     return li;
+  }
+
+  function renderPanel(item) {
+    if (!emptyBox || !cardBox) return;
+    if (!item) {
+      cardBox.hidden = true;
+      cardBox.innerHTML = '';
+      emptyBox.hidden = false;
+      return;
+    }
+    var p = item.data;
+    var label = p.city ? esc(p.city) : 'Партнёр';
+    var desc = p.text ? '<p class="pmap__card-desc">' + esc(p.text) + '</p>' : '';
+    var c = contactsHtml(p);
+    var contacts = c ? '<dl class="pmap__contacts">' + c + '</dl>' : '';
+    cardBox.innerHTML =
+      '<div class="pmap__panel-head">' +
+        '<span class="pmap__panel-label">' + label + '</span>' +
+        '<button class="pmap__close" type="button" aria-label="Сбросить выбор партнёра">' +
+          '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 1L15 15M15 1L1 15" stroke="currentColor" stroke-width="1.5"/></svg>' +
+        '</button>' +
+      '</div>' +
+      '<div class="pmap__card-body">' +
+        '<h3 class="pmap__card-name">' + esc(p.name) + '</h3>' +
+        desc +
+        contacts +
+      '</div>' +
+      '<a class="pmap__card-link" href="partner.html">' +
+        '<span>Подробнее о партнёре</span>' +
+        '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" transform="translate(9.375 9.375) scale(1.25)" d="M17 .5v13a.5.5 0 0 1-1 0V1.708L.854 16.854a.5.5 0 0 1-.708-.708L15.293 1H3.5a.5.5 0 0 1 0-1h13a.5.5 0 0 1 .5.5Z"/></svg>' +
+      '</a>';
+    emptyBox.hidden = true;
+    cardBox.hidden = false;
+    var closeBtn = cardBox.querySelector('.pmap__close');
+    if (closeBtn) closeBtn.addEventListener('click', close);
   }
 
   function icon(active) {
@@ -406,25 +451,37 @@
     });
   }
 
-  // Карта живёт в одном контейнере: на десктопе — слева, на узких экранах — в раскрытом партнёре
+  // Карта живёт в одном контейнере: на десктопе — слева (2/3), на планшете — в раскрытом партнёре
   function placeCanvas() {
     var slot = !wide.matches && current ? current.el.querySelector('.partner__map') : home;
     if (canvas.parentElement !== slot) slot.appendChild(canvas);
     if (map) setTimeout(function () { map.invalidateSize(); }, 320);
   }
 
-  function open(item, opts) {
-    opts = opts || {};
-    var same = current === item;
+  function close() {
     items.forEach(function (it) {
       it.el.classList.remove('is-open');
       it.el.querySelector('.partner__row').setAttribute('aria-expanded', 'false');
       if (it.marker) it.marker.setIcon(icon(false)).setZIndexOffset(0);
     });
-    if (same && !opts.keep) { current = null; placeCanvas(); return; }
+    current = null;
+    renderPanel(null);
+    placeCanvas();
+  }
+
+  function open(item, opts) {
+    opts = opts || {};
+    var same = current === item;
+    if (same && !opts.keep) { close(); return; }
+    items.forEach(function (it) {
+      it.el.classList.remove('is-open');
+      it.el.querySelector('.partner__row').setAttribute('aria-expanded', 'false');
+      if (it.marker) it.marker.setIcon(icon(false)).setZIndexOffset(0);
+    });
     current = item;
     item.el.classList.add('is-open');
     item.el.querySelector('.partner__row').setAttribute('aria-expanded', 'true');
+    renderPanel(item);
     placeCanvas();
     if (map && item.marker) {
       item.marker.setIcon(icon(true)).setZIndexOffset(1000);
@@ -433,16 +490,6 @@
         else map.flyTo(item.latlng, 13, { duration: .8 });
       };
       wide.matches ? go() : setTimeout(go, 330);
-    }
-    if (opts.scroll && wide.matches) {
-      var scrollToItem = function (behavior) {
-        var top = list.scrollTop + item.el.getBoundingClientRect().top - list.getBoundingClientRect().top;
-        list.scrollTo({ top: Math.max(0, top), behavior: behavior });
-      };
-      scrollToItem('smooth');
-      setTimeout(function () {
-        if (current === item) scrollToItem('smooth');
-      }, 320);
     }
   }
 
@@ -453,10 +500,18 @@
     })
     .then(function (data) {
       // Сервис-партнёров на старом сайте по умолчанию не показывали — здесь тоже
-      data.filter(function (p) { return !p.service; }).forEach(function (p) {
+      var visible = data.filter(function (p) { return !p.service; });
+      if (countEl) countEl.textContent = String(visible.length);
+      if (citiesEl) {
+        var citySet = {};
+        visible.forEach(function (p) { if (p.city && p.city.trim()) citySet[p.city.trim()] = true; });
+        citiesEl.textContent = String(Object.keys(citySet).length);
+      }
+
+      visible.forEach(function (p) {
         var el = render(p);
         list.appendChild(el);
-        var item = { el: el, latlng: [p.lat, p.lng] };
+        var item = { el: el, data: p, latlng: [p.lat, p.lng] };
         items.push(item);
         el.querySelector('.partner__row').addEventListener('click', function () { open(item); });
       });
@@ -472,9 +527,10 @@
         L.control.zoom({ position: 'bottomright' }).addTo(map);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
         items.forEach(function (item) {
-          item.marker = L.marker(item.latlng, { icon: icon(false), title: item.el.querySelector('.partner__name').textContent })
+          item.marker = L.marker(item.latlng, { icon: icon(false), title: item.data.name })
             .addTo(map)
-            .on('click', function () { open(item, { keep: true, scroll: true }); });
+            .bindTooltip(item.data.name, { direction: 'top', offset: [0, -44], className: 'pmap-tooltip' })
+            .on('click', function () { open(item); });
         });
       }
 
@@ -482,7 +538,10 @@
     })
     .catch(function () { /* данные партнёров недоступны */ });
 
-  wide.addEventListener('change', placeCanvas);
+  wide.addEventListener('change', function () {
+    if (!wide.matches && !current && items.length) open(items[0], { instant: true });
+    else placeCanvas();
+  });
 })();
 
 // Меню под бургером

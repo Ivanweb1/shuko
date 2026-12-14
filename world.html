@@ -330,21 +330,38 @@
       </div>
     </section>
 
-    <section class="pmap pmap--flip">
+    <section class="pmap">
       <div class="pmap__head">
         <h2 class="pmap__title">Карта партнёров</h2>
         <p class="pmap__text">С 1951 года Schüco разрабатывает простые системные решения, которые предлагают дополнительную ценность и представляют качество, инновации и устойчивое развитие.</p>
       </div>
       <div class="pmap__body">
-        <!-- Живая карта (Leaflet + OpenStreetMap), метки и список — партнёры со старого сайта -->
+        <!-- Живая карта (Leaflet + OpenStreetMap), метки — партнёры со старого сайта -->
         <div class="pmap__map"><div class="pmap__canvas" id="partners-map" aria-label="Карта партнёров"></div></div>
         <div class="pmap__side">
+          <div class="pmap__panel" aria-live="polite">
+            <div class="pmap__empty">
+              <div class="pmap__panel-head">
+                <span class="pmap__panel-label">Партнёрская сеть</span>
+              </div>
+              <p class="pmap__empty-text">Официальные переработчики, проектные бюро и архитектурные партнёры Schüco по всей России.</p>
+              <dl class="pmap__stats">
+                <div><dt>Партнёров на карте</dt><dd data-pmap-count>—</dd></div>
+                <div><dt>Городов присутствия</dt><dd data-pmap-cities>—</dd></div>
+              </dl>
+              <p class="pmap__hint">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2a5.5 5.5 0 0 0-5.5 5.5c0 3.74 4.55 9.13 5.04 9.7a.6.6 0 0 0 .92 0c.49-.57 5.04-5.96 5.04-9.7A5.5 5.5 0 0 0 10 2Zm0 7.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" fill="currentColor"/></svg>
+                <span>Выберите метку на карте, чтобы посмотреть описание и контакты партнёра.</span>
+              </p>
+            </div>
+            <div class="pmap__card" hidden></div>
+          </div>
           <div class="pmap__thead">
             <span>Партнёр</span>
             <span class="pmap__th-about">О партнёре</span>
             <span class="pmap__th-contacts">Контакты</span>
           </div>
-          <!-- Список строится из assets/data/partners.json (выгрузка /include/contacts.php старого сайта) -->
+          <!-- Список для планшета строится из assets/data/partners.json (выгрузка /include/contacts.php старого сайта) -->
           <ul class="pmap__list" data-src="assets/data/partners.json"></ul>
           <a class="people__all pmap__all" href="partners.html">
             <span class="people__all-text">Смотреть всех партнёров</span>

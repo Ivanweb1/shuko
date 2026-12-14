@@ -1040,7 +1040,7 @@ section[id] { scroll-margin-top: var(--header-h); }
   --pc1: 438px;
   --pc2: 390px;
   display: grid;
-  grid-template-columns: 920fr 879fr;
+  grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr);
   gap: 40px;
   height: 730px;
 }
@@ -1068,11 +1068,186 @@ section[id] { scroll-margin-top: var(--header-h); }
   font: 400 22px/40px Arial, sans-serif;
 }
 .pmap__canvas .leaflet-control-zoom a + a { margin-top: 1px; }
+.pmap-tooltip.leaflet-tooltip {
+  padding: 6px 10px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: 500 13px/18px Stem, Arial, sans-serif;
+  box-shadow: none;
+}
+.pmap-tooltip.leaflet-tooltip-top::before { border-top-color: #000; }
 .partner-marker { transition: filter .2s linear; }
 .pmap__side { display: flex; flex-direction: column; min-height: 0; }
 
+/* Правая панель десктопа (1/3 ширины): обзор сети или карточка выбранного на карте партнёра */
+.pmap__panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--c-line);
+  padding-top: 16px;
+}
+.pmap__empty,
+.pmap__card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.pmap__empty[hidden],
+.pmap__card[hidden] { display: none; }
+
+.pmap__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: none;
+}
+.pmap__panel-label {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, .4);
+}
+.pmap__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px 0;
+  color: #000;
+  cursor: pointer;
+  transition: opacity var(--ease);
+}
+.pmap__close:hover,
+.pmap__close:focus-visible { opacity: .5; }
+
+.pmap__empty-text {
+  margin: 28px 0 0;
+  font-size: 20px;
+  line-height: 28px;
+  color: #000;
+}
+.pmap__stats {
+  margin: 32px 0 0;
+  border-top: 1px solid var(--c-line);
+}
+.pmap__stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.pmap__stats dt {
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, .5);
+}
+.pmap__stats dd {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  color: #000;
+}
+.pmap__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: auto 0 0;
+  padding: 16px 20px;
+  background: #f4f4f5;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, .72);
+}
+.pmap__hint svg { flex: none; margin-top: 1px; color: #000; }
+
+.pmap__card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #ccc transparent;
+}
+.pmap__card-name {
+  margin: 24px 0 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  color: #000;
+}
+.pmap__card-desc {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, .8);
+}
+.pmap__contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 28px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--c-line);
+}
+.pmap__contacts div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.pmap__contacts dt { flex: none; color: rgba(0, 0, 0, .4); }
+.pmap__contacts dd {
+  margin: 0;
+  color: rgba(0, 0, 0, .88);
+  text-align: right;
+  word-break: break-word;
+}
+.pmap__contacts a { transition: opacity var(--ease); }
+.pmap__contacts a:hover { opacity: .5; }
+.pmap__card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--c-line);
+  width: 100%;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+  text-transform: uppercase;
+  color: #000;
+  transition: opacity var(--ease);
+}
+.pmap__card-link svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  transition: transform var(--ease);
+}
+@media (hover: hover) {
+  .pmap__card-link:hover,
+  .pmap__card-link:focus-visible { opacity: .65; }
+  .pmap__card-link:hover svg,
+  .pmap__card-link:focus-visible svg { transform: rotate(45deg); }
+}
+
+/* Список используется только на планшете (на десктопе скрыт — без второго скролла) */
 .pmap__thead {
-  display: grid;
+  display: none;
   grid-template-columns: var(--pc1) var(--pc2);
   margin: 0 43px 80px 0;
   padding: 15px 8px 0;
@@ -1083,12 +1258,11 @@ section[id] { scroll-margin-top: var(--header-h); }
 }
 .pmap__th-contacts { display: none; }
 
-/* Список прокручивается внутри блока, тонкая серая полоса справа */
 .pmap__list {
+  display: none;
   position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
   flex-direction: column;
   gap: 40px;
   padding: 0 39px 0 8px;
@@ -1172,8 +1346,32 @@ section[id] { scroll-margin-top: var(--header-h); }
 .partner__contacts a:hover { opacity: .5; }
 .partner__map { display: none; }
 
-/* Кнопка под списком есть только в мобильном макете */
-.pmap__all { display: none; }
+/* Кнопка внизу правой панели на десктопе */
+.pmap__all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  width: 100%;
+  height: 56px;
+  margin-top: 24px;
+  padding: 8px 24px;
+}
+.pmap__all .people__all-text { opacity: 1; }
+.pmap__all .people__all-arrow {
+  position: static;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  transition: transform var(--pa2-ease);
+}
+@media (hover: hover) {
+  .pmap__all:hover .people__all-arrow,
+  .pmap__all:focus-visible .people__all-arrow {
+    left: auto;
+    transform: rotate(45deg);
+  }
+}
 
 /* ---------- Шоурум (только мобильный) ---------- */
 /* Шоурум и форма заявки на главной есть только в мобильном макете */
@@ -1459,14 +1657,17 @@ section[id] { scroll-margin-top: var(--header-h); }
     height: auto;
   }
   .pmap__map { display: none; }
-  .pmap__thead { margin: 0 0 40px; padding: 15px 0 0; }
+  .pmap__panel { display: none; }
+  .pmap__thead { display: grid; margin: 0 0 40px; padding: 15px 0 0; }
   .pmap__th-about { display: none; }
   .pmap__th-contacts { display: block; }
   .pmap__list {
+    display: flex;
     gap: 24px;
     padding: 0;
     overflow: visible;
   }
+  .pmap__all { display: none; }
   .partner__row { align-items: center; min-height: 40px; }
   .partner { transition: background-color .2s linear; }
   .partner.is-open {
@@ -2654,12 +2855,6 @@ section[id] { scroll-margin-top: var(--header-h); }
 .hevent.is-open .hevent__text { display: block; }
 .hevent__photo { display: none; }
 .whist__all { display: none; }
-
-/* Карта партнёров на этой странице: список слева, карта справа */
-@media (min-width: 1200px) {
-  .pmap--flip .pmap__body { grid-template-columns: 879fr 920fr; }
-  .pmap--flip .pmap__map { order: 2; }
-}
 
 /* ---------- Мир Schüco: планшет ---------- */
 @media (max-width: 1199px) {
