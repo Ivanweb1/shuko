@@ -367,7 +367,7 @@
   var wide = window.matchMedia('(min-width: 1200px)');
   var home = canvas.parentElement;
   var MOSCOW = [55.75, 37.62];
-  var map = null, items = [], current = null, activeCat = 'all';
+  var map = null, items = [], current = null, activeCat = 'all', prevView = null;
 
   var CATEGORIES = [
     { id: 'fabricators', label: 'Производители', color: '#56A01A' },
@@ -545,12 +545,20 @@
     current = null;
     renderPanel(null);
     placeCanvas();
+    if (map && wide.matches) {
+      var target = prevView || { center: MOSCOW, zoom: 9 };
+      prevView = null;
+      map.flyTo(target.center, target.zoom, { duration: .8 });
+    }
   }
 
   function open(item, opts) {
     opts = opts || {};
     var same = current === item;
     if (same && !opts.keep) { close(); return; }
+    if (map && wide.matches && !current) {
+      prevView = { center: map.getCenter(), zoom: map.getZoom() };
+    }
     items.forEach(function (it) {
       it.el.classList.remove('is-open');
       it.el.querySelector('.partner__row').setAttribute('aria-expanded', 'false');
